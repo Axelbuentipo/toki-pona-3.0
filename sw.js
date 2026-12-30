@@ -1,6 +1,6 @@
 // Red primero para los archivos propios (siempre la última versión); la copia guardada se usa sin conexión.
-const CACHE="jan-sona-v11";
-const CORE=["./","index.html","css/styles.css","img/sitelen.png","js/data.js","js/app.js","js/registro-sw.js","js/traductor.js","js/avisos.js","js/push.js","js/supabase.js","manifest.json","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/favicon-48.png","icons/icon.svg","icons/maskable-512.png"];
+const CACHE="jan-sona-v14";
+const CORE=["./","index.html","css/styles.css","img/sitelen.png","js/data.js","js/app.js","js/vocab.js","js/aprender.js","js/registro-sw.js","js/traductor.js","js/avisos.js","js/push.js","js/supabase.js","manifest.json","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/favicon-48.png","icons/icon.svg","icons/maskable-512.png"];
 const EXTRA=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js","https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap"];
 self.addEventListener("install",e=>e.waitUntil((async()=>{
   const c=await caches.open(CACHE);

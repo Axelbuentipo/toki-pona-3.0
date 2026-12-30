@@ -48,9 +48,34 @@ if(e)return["Te conviene repasar "+e+" palabra(s) que te cuestan.",()=>cards(err
 if(d.length){const days=Math.floor((Date.now()-Math.min(...d.map(i=>rw(i)[3])))/864e5);return[days>1?"Hace "+days+" días que no repasás algunas palabras.":"Tenés "+d.length+" palabra(s) para repasar.",()=>cards(d)]}
 if(need>0)return["Te faltan "+need+" palabra(s) aprendidas para completar esta etapa.",()=>cards(LV[n])];
 return passed(n)?["Ya completaste esta etapa. Podés avanzar.",()=>go("learn")]:["Practicá un juego para mejorar tus aciertos.",()=>go("games")]}
+// Nombres propios: en sitelen pona van en un cartucho; cada símbolo aporta su primera letra.
+const LETRA={a:"ala",e:"e",i:"ijo",o:"ona",u:"uta",j:"jan",k:"kala",l:"lipu",m:"ma",n:"nena",p:"pona",s:"suno",t:"toki",w:"waso"};
+const esNombre=n=>/^([jklmnpstw]?[aeiou]n?)([jklmnpstw][aeiou]n?)*$/i.test(n)&&!/ji|ti|wo|wu|nn|nm/i.test(n);
+function cartouche(name,p){const c=el("span","cart",null,p);c.title=name;c.setAttribute("aria-label",name);[...name.toLowerCase()].forEach(l=>{if(LETRA[l])glyph(W.indexOf(LETRA[l]),c);else el("span",null,l,c)});return c}
+function sitelenLine(text,p){(text.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]+/g)||[]).forEach(w=>{const i=W.indexOf(w.toLowerCase());if(i>=0)glyph(i,p);else if(w[0]!==w[0].toLowerCase())cartouche(w,p)})}
+function nameTool(p,label,onAdd){
+  const box=el("div","nametool",null,p),input=el("input",null,null,box),view=el("div","center",null,box),msg=el("small","mut",null,box);
+  input.placeholder="Nombre propio (ej: Malija)";input.maxLength=20;input.setAttribute("aria-label","Nombre propio");
+  const value=()=>{const v=input.value.trim().toLowerCase().replace(/[^a-z]/g,"");return v?v[0].toUpperCase()+v.slice(1):""};
+  input.oninput=()=>{view.textContent="";const v=value();msg.textContent="";if(!v)return;cartouche(v,view);msg.textContent=esNombre(v)?v+" ♡ suena a toki pona":"Ojo: "+v+" no respeta los sonidos de toki pona (mirá la guía)."};
+  input.onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
+  if(onAdd)btn(label,box,()=>{const v=value();if(v){onAdd(v);input.value="";view.textContent="";msg.textContent=""}},"soft wide");
+}
+function guide(){
+  mark("home");const p=page("Abecedario y frases");
+  const card=(t,lines)=>{const c=el("div","card",null,p);el("h2",null,t,c);lines.forEach(x=>el("p",null,x,c));return c};
+  const a=card("Las 14 letras",["Vocales: a e i o u (suenan como en español).","Consonantes: j k l m n p s t w. La j suena como la “y” suave (i) y la w como “u” (waso = uáso)."]),g=el("div","letters",null,a);
+  Object.keys(LETRA).forEach(l=>{const c=el("div",null,null,g);el("b",null,l,c);glyph(W.indexOf(LETRA[l]),c);el("small","mut",LETRA[l],c)});
+  card("✓ Permitido",["Sílabas: (consonante) + vocal + (n). Ej: a, mi, pan, lon.","Empezar con vocal solo la primera sílaba: ale, insa.","Terminar en vocal o en n. El acento va en la primera sílaba."]);
+  card("✗ Prohibido",["Las sílabas ji, ti, wo y wu.","Las letras b c d f g h ñ q r v x y z.","Dos vocales juntas, dos consonantes juntas (salvo n + consonante) y las combinaciones nn o nm."]);
+  const n=card("Nombres propios",["Van con mayúscula después de una palabra: jan Malija (María), ma Alensina (Argentina).","En sitelen pona van dentro de un cartucho. Probá el tuyo:"]);nameTool(n);
+  const f=card("Cómo armar frases",[]);
+  [["1. Quién + li + qué hace","soweli li moku","El animal come"],["2. Con mi o sina solos no va li","mi lape","Yo duermo"],["3. e marca lo que recibe la acción","jan li moku e kili","La persona come fruta"],["4. La descripción va después","tomo lili","Casa chica"],["5. pi agrupa dos o más descripciones","tomo pi jan pona","La casa del amigo"],["6. la pone el contexto primero","tenpo ni la mi pali","Ahora trabajo"],["7. Preguntas: seme o repetir con ala","sina pona ala pona?","¿Estás bien?"],["8. o para pedir o llamar","o kama","¡Vení!"],["9. nimi para decir tu nombre","nimi mi li Ana","Me llamo Ana"]].forEach(([t,tp,es])=>{el("b",null,t,f);const s=el("div","sline",null,f);sitelenLine(tp,s);el("p",null,tp+" — "+es,f)});
+  btn("Volver al inicio",p,()=>go("home"),"wide");
+}
 function home(){const p=page("jan sona ♡"),n=current(),pc=Math.round(known.size/W.length*100),hero=el("div","hero",null,p);p.textContent="";p.append(hero);ico(el("div","face",null,hero),emo("face"));const t=el("div",null,null,hero);el("h1",null,"jan sona ♡",t);el("p","mut","toki! Qué lindo verte por acá",t);
 const h=el("div","card",null,p);el("small","mut","Nivel "+(n+1)+" de "+LV.length,h);el("h2",null,ICON[n]+" "+short(LV[n]),h);bar(pc,h);el("p",null,pc+"% ♡ "+known.size+" palabras · racha: "+streak()+" días",h);btn("Continuar aprendiendo",h,()=>cards(LV[n]),"main");
-const [tip,doit]=advice();btn("✨ "+tip,p,doit,"soft wide");const rr=el("div","row",null,p);btn("📕 Diccionario",rr,()=>dict());btn("♡ Mis palabras",rr,()=>dict("fav"));btn("🩹 Mis errores",rr,()=>dict("err"));const w=td().ids.length,GOAL=st.goal;el("h2",null,"Hoy",p);const d=el("div","card",null,p);el("b",null,w+" de "+GOAL+" palabras practicadas",d);bar(Math.min(100,w/GOAL*100),d);el("small","mut",w>=GOAL?"¡Objetivo cumplido! 🎀":"Objetivo diario: "+GOAL+" · faltan "+(GOAL-w),d);
+const [tip,doit]=advice();btn("✨ "+tip,p,doit,"soft wide");const rr=el("div","row",null,p);btn("📕 Diccionario",rr,()=>dict());btn("🔤 Abecedario y frases",rr,guide);btn("♡ Mis palabras",rr,()=>dict("fav"));btn("🩹 Mis errores",rr,()=>dict("err"));const w=td().ids.length,GOAL=st.goal;el("h2",null,"Hoy",p);const d=el("div","card",null,p);el("b",null,w+" de "+GOAL+" palabras practicadas",d);bar(Math.min(100,w/GOAL*100),d);el("small","mut",w>=GOAL?"¡Objetivo cumplido! 🎀":"Objetivo diario: "+GOAL+" · faltan "+(GOAL-w),d);
 const g=el("div","grid three",null,p);[[emo("cards"),"Tarjetas",()=>cards(LV[n]),""],[emo("games"),"Juegos",()=>go("games"),"t1"],[emo("talk"),"Charlar",()=>go("chat"),"t2"]].forEach(([i,t,f,c])=>{const b=btn("",g,f,"tile "+c);ico(el("span","ico",null,b),i);el("span",null,t,b)})}
 function learn(){const p=page("Tu recorrido","Aprobá el examen de una etapa (7 de cada 10) para abrir la siguiente."),n=current();
 LV.forEach((k,i)=>{const done=passed(i),open=i<=n||done,row=el("div","path"+(done?" done":i==n?" now":""),null,p);el("span","dot",done?"✓":open?ICON[i]:"🔒",row);const b=btn("",row,()=>cards(k),"stage");b.disabled=!open;el("b",null,short(k),b);el("small","mut",DESC[i],b);if(i==n)el("small",null,EXP[i],b);bar(got(k)/ids(k).length*100,b);if(open)btn(st.exams.includes(k)?"✓ Examen aprobado · repetir":"📝 Rendir examen",p,()=>exam(k),"soft wide");el("small",null,got(k)+" de "+ids(k).length+" · "+(done?"completada ♡":i==n?"estás acá 🎀":open?"abierta":"bloqueada"),b)});
@@ -144,7 +169,7 @@ if(!a.length){el("p","mut",mode=="fav"?"Marcá palabras con ♡ desde el diccion
 if(v=="lv")LV.forEach((k,n)=>{const part=ids(k).filter(i=>a.includes(i));if(!part.length)return;el("h2",null,k,box);el("p","mut",EXP[n],box);grid(part)});
 else grid(v=="err"?a:a.slice().sort((x,y)=>v=="dom"?rw(y)[4]-rw(x)[4]:v=="fav"?P.fav.includes(y)-P.fav.includes(x):W[x].localeCompare(W[y])))};q.oninput=list;sel.onchange=list;list()}
 function word(i,mode){const p=page(W[i]),c=el("div","card center",null,p);glyph(i,c,"huge");el("div","word",G[i],c);el("b",null,LV[func(i)],c);el("p","mut",EXP[func(i)],c);el("p",null,NOTE[i],c);el("p",null,"Se dice "+pron(W[i]),c);const a=rw(i);el("p","mut",state(i)+" · vista "+a[0]+" · aciertos "+a[1]+" · errores "+a[2],c);
-PH.filter(x=>x[0].split(" ").includes(W[i])).slice(0,3).forEach(x=>{el("b",null,x[0],c);el("p","mut",x[1],c)});audio(W[i],p);
+PH.filter(x=>x[0].split(" ").includes(W[i])).slice(0,3).forEach(x=>{el("b",null,x[0],c);el("p","mut",x[1],c)});audio(W[i],p);if(W[i]==="nimi"){const c=el("div","card",null,p);el("b",null,"Escribí un nombre propio",c);nameTool(c)}
 btn(P.fav.includes(i)?"♥ Quitar de mis palabras":"♡ Guardar en mis palabras",p,()=>{P.fav=P.fav.includes(i)?P.fav.filter(x=>x!=i):[...P.fav,i];put("p",P);word(i,mode)},"soft wide");btn("Practicar",p,()=>cards([i]),"main");btn("Volver",p,()=>dict(mode),"wide")}
 function backup(){const p=page("Respaldo","Copiá el texto y guardalo. Para recuperar, pegalo en el otro dispositivo y tocá Importar."),t=el("textarea",null,null,p);t.rows=8;t.style.width="100%";t.setAttribute("aria-label","Datos de progreso");const msg=el("p","msg",null,p);let sure=false;
 btn("Exportar y copiar",p,async()=>{t.value=JSON.stringify({app:"jan-sona",v:2,p:P,st,hist});try{await navigator.clipboard.writeText(t.value);msg.textContent="Copiado ♡"}catch(e){t.select?.();msg.textContent="Seleccioná el texto y copialo."}},"main");

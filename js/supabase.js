@@ -104,9 +104,8 @@ async function cloudProfile(){
 function bubbleDM(log,m){
   if(log.seen.has(m.id))return;log.seen.add(m.id);
   const mine=m.sender===user.id,r=el("div","dmrow"+(mine?" mine":""),null,log),d=el("div","dmb",null,r);
-  el("div","dmt",m.content,d);
-  const words=m.content.toLowerCase().split(/[^a-z]+/).filter(w=>W.includes(w));
-  if(words.length){const sl=el("div","dms",null,d);words.forEach(w=>glyph(W.indexOf(w),sl))}
+  el("div","dmt",m.content.replace(/\[\]/g,"▭").replace(/\[([^\]]*)\]/g,"$1"),d);
+  const sl=el("div","dms",null,d);sitelenLine(m.content,sl);
   const tr=window.traducir?.(m.content);
   if(tr){const t=el("div","dmtr",(tr.literal?"Palabra por palabra: ":"≈ ")+tr.t,d);t.lang="es"}
   if(m.created_at)el("time",null,new Date(m.created_at).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),d);
@@ -124,12 +123,13 @@ async function chatWith(id,who){
   const kb=btn("⌨️",f,()=>toggleKeys(),"round");kb.setAttribute("aria-label","Teclado sitelen pona");
   const input=el("input",null,null,f);input.placeholder="o toki…";input.maxLength=500;input.setAttribute("aria-label","Mensaje");input.autocomplete="off";
   el("button","round send","➤",f).setAttribute("aria-label","Enviar");
-  const show=()=>{preview.textContent="";input.value.toLowerCase().split(/[^a-z]+/).forEach(w=>{const i=W.indexOf(w);if(i>=0)glyph(i,preview)})};
+  const show=()=>{preview.textContent="";sitelenLine(input.value,preview)};
   input.oninput=show;
   let busy=false;f.onsubmit=async e=>{e.preventDefault();const t=input.value.trim();if(!t||busy)return;busy=true;
     try{bubbleDM(log,must(await db.from("direct_messages").insert({sender:user.id,recipient:id,content:t}).select().single()));input.value="";show()}catch(x){say(x)}busy=false};
+  namePanel(bar,input,show);
   const keys=el("div","dmkeys",null,bar);keys.hidden=true;
-  function toggleKeys(){keys.hidden=!keys.hidden;if(!keys.children?.length)W.forEach((w,n)=>{const b=btn("",keys,()=>{input.value=(input.value.trim()+" "+w).trim().slice(0,500);show()});b.title=w;b.setAttribute("aria-label",w);glyph(n,b);el("small",null,w,b);el("small","mut",G[n],b)});S.scrollTop=1e9}
+  function toggleKeys(){keys.hidden=!keys.hidden;if(!keys.children?.length){const add=w=>{input.value=(input.value.trim()+" "+w).trim().slice(0,500);show()};nameTool(keys,"Agregar nombre al mensaje",add);W.forEach((w,n)=>{const b=btn("",keys,()=>{input.value=(input.value.trim()+" "+w).trim().slice(0,500);show()});b.title=w;b.setAttribute("aria-label",w);glyph(n,b);el("small",null,w,b);el("small","mut",G[n],b);if(w==="nimi")b.addEventListener?.("click",()=>{keys.scrollTop=0;keys.querySelector?.("input")?.focus()})})}S.scrollTop=1e9}
   try{must(await db.from("direct_messages").select().or(`and(sender.eq.${user.id},recipient.eq.${id}),and(sender.eq.${id},recipient.eq.${user.id})`).order("created_at",{ascending:false}).limit(50)).reverse().forEach(m=>{bubbleDM(log,m);if(m.sender===id)lastIn=m.created_at});if(!log.seen.size)el("p","mut center empty","Todavía no hay mensajes. ¡Saludá con un toki!",log);if(log.isConnected)avisos.readChat(id,lastIn)}catch(e){say(e)}
 }
 async function friendProfile(id,who){
